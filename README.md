@@ -1,6 +1,6 @@
 # STRIDE 2
 
-[STRIDE 2 v0.6.0 APK 다운로드](https://github.com/korcrash-bit/stride-releases/releases/download/stride2-v0.6.0/STRIDE2-0.6.0.apk) · [설치 및 기록 이전 안내](STRIDE2.md)
+[STRIDE 2 v0.6.1 APK 다운로드](https://github.com/korcrash-bit/stride-releases/releases/download/stride2-v0.6.1/STRIDE2-0.6.1.apk) · [설치 및 기록 이전 안내](STRIDE2.md)
 
 기존 앱과 나란히 설치됩니다. 운동을 먼저 저장하고 기존 앱은 기록 확인이 끝날 때까지 유지하세요.
 
