@@ -1,0 +1,49 @@
+name: Publish signed STRIDE 2
+on:
+  push:
+    branches: [main]
+    paths: ['apk/STRIDE2-*.apk']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: stride2-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check version, package and pinned signing certificate
+        run: |
+          set -euo pipefail
+          apk=$(find apk -maxdepth 1 -name 'STRIDE2-*.apk' | sort -V | tail -1)
+          [[ "$apk" =~ ^apk/STRIDE2-([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6})\.apk$ ]]
+          version="${BASH_REMATCH[1]}"
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/signer"
+          grep -Fx 'Number of signers: 1' "$RUNNER_TEMP/signer"
+          grep -Fx 'Signer #1 certificate SHA-256 digest: a8846a3f631b890b7c3b6ea0cd890be22846b7d26a3f2ffe696406681c275867' "$RUNNER_TEMP/signer"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/package"
+          head -1 "$RUNNER_TEMP/package" | grep -F "package: name='kr.stride.workout.next'" | grep -F "versionName='$version'"
+          sha256sum --check STRIDE2.sha256
+          grep -Fx "$(sha256sum "$apk")" STRIDE2.sha256
+          echo "APK=$apk" >> "$GITHUB_ENV"
+          echo "TAG=stride2-v$version" >> "$GITHUB_ENV"
+      - name: Release without changing the original app's latest version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" "$APK" --latest=false --target "$GITHUB_SHA" --title "STRIDE 2 Android ${TAG#stride2-}" --notes-file STRIDE2.md
+          fi
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors --max-time 90 -o "$RUNNER_TEMP/download.apk" "https://github.com/$GH_REPO/releases/download/$TAG/${APK##*/}"
+          cmp "$APK" "$RUNNER_TEMP/download.apk"
+          sha256sum "$RUNNER_TEMP/download.apk"
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.5.0

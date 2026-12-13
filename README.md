@@ -1,10 +1,18 @@
-# STRIDE Android 배포
+# STRIDE 2
+
+[STRIDE 2 v0.6.0 APK 다운로드](https://github.com/korcrash-bit/stride-releases/releases/download/stride2-v0.6.0/STRIDE2-0.6.0.apk) · [설치 및 기록 이전 안내](STRIDE2.md)
+
+기존 앱과 나란히 설치됩니다. 운동을 먼저 저장하고 기존 앱은 기록 확인이 끝날 때까지 유지하세요.
+
+---
+
+# 기존 STRIDE Android 배포
 
 [STRIDE v0.5.0 APK 다운로드](https://github.com/korcrash-bit/stride-releases/releases/download/v0.5.0/STRIDE-0.5.0.apk)
 
 Android 8.0 이상 · 패키지 `kr.stride.workout` · 버전 0.5.0 (코드 9)
 
-# 이번 버전
+## 기존 v0.5.0
 
 - 운동 시작 화면에서 저장한 루틴을 불러옵니다. 기존 입력에 추가하거나, 확인 후 목록을 교체할 수 있습니다.
 - 각 운동 카드의 ‘다음 운동 추가’로 현재 운동 바로 뒤에 종목을 넣습니다.
