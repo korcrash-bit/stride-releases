@@ -1,0 +1,61 @@
+name: Publish signed STRIDE 3
+on:
+  push:
+    branches: [main]
+    paths: ['apk/STRIDE3-*.apk', '.github/workflows/stride3.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: stride3-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check version, package and pinned signing certificate
+        run: |
+          set -euo pipefail
+          apk=$(find apk -maxdepth 1 -name 'STRIDE3-*.apk' | sort -V | tail -1)
+          [[ "$apk" =~ ^apk/STRIDE3-([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6})\.apk$ ]]
+          version="${BASH_REMATCH[1]}"
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs-pem "$apk" > "$RUNNER_TEMP/signer"
+          grep -Fx 'Number of signers: 1' "$RUNNER_TEMP/signer"
+          fingerprint=$(openssl x509 -in "$RUNNER_TEMP/signer" -outform DER | sha256sum | cut -d' ' -f1)
+          echo "Signing certificate SHA256 $fingerprint"
+          test "$fingerprint" = '46ddbcf6b9893369df5520d135c787c8d036f45be030a2e6fc8f429502e2343a'
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/package"
+          head -1 "$RUNNER_TEMP/package" | grep -F "package: name='kr.stride.workout.three'" | grep -F "versionName='$version'"
+          if [[ "$version" == 0.6.3 ]]; then
+            head -1 "$RUNNER_TEMP/package" | grep -F "versionCode='14'"
+          fi
+          sha256sum --check STRIDE3.sha256
+          grep -Fx "$(sha256sum "$apk")" STRIDE3.sha256
+          echo "APK=$apk" >> "$GITHUB_ENV"
+          echo "TAG=stride3-v$version" >> "$GITHUB_ENV"
+      - name: Release without changing the original app's latest version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          count=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" | jq -s --arg tag "$TAG" 'add | map(select(.tag_name == $tag)) | length')
+          if [[ "$count" == 0 ]]; then
+            test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq length)" = 0
+            gh release create "$TAG" "$APK" --latest=false --target "$GITHUB_SHA" --title "STRIDE 3 Android ${TAG#stride3-}" --notes-file STRIDE3.md
+          fi
+          gh api "repos/$GH_REPO/releases/tags/$TAG" > "$RUNNER_TEMP/release.json"
+          jq -e --arg file "${APK##*/}" --arg digest "sha256:$(sha256sum "$APK" | cut -d' ' -f1)" --argjson size "$(stat -c%s "$APK")" '
+            (.draft == false) and (.prerelease == false) and
+            (.assets | length == 1) and (.assets[0] | .name == $file and .digest == $digest and .size == $size and .state == "uploaded")
+          ' "$RUNNER_TEMP/release.json"
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors --max-time 90 -o "$RUNNER_TEMP/download.apk" "https://github.com/$GH_REPO/releases/download/$TAG/${APK##*/}"
+          cmp "$APK" "$RUNNER_TEMP/download.apk"
+          sha256sum "$RUNNER_TEMP/download.apk"
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.5.0

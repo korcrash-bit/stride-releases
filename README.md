@@ -1,3 +1,11 @@
+# STRIDE 3
+
+[STRIDE 3 v0.6.3 APK 다운로드](https://github.com/korcrash-bit/stride-releases/releases/download/stride3-v0.6.3/STRIDE3-0.6.3.apk) · [설치와 로그인 안내](STRIDE3.md)
+
+기존 앱은 그대로 두고 설치하세요. 같은 Google 계정으로 로그인하면 서버에 저장한 운동과 루틴을 확인할 수 있습니다. 진행 중인 운동은 기존 앱에서 먼저 저장하세요.
+
+---
+
 # STRIDE 2
 
 [STRIDE 2 v0.6.1 APK 다운로드](https://github.com/korcrash-bit/stride-releases/releases/download/stride2-v0.6.1/STRIDE2-0.6.1.apk) · [설치 및 기록 이전 안내](STRIDE2.md)
